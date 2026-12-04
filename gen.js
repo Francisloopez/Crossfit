@@ -19,8 +19,19 @@ const MOVES = [
  M('Remo','cardio',['row'],0,'cal',15), M('Bici','cardio',['bike'],0,'cal',15), M('Comba (simples)','cardio',['rope'],0,'',50),
  M('Dobles de comba','cardio',['rope'],1,'',30), M('Mountain climbers','cardio',[],0,'',40), M('Jumping jacks','cardio',[],0,'',50), M('Correr','cardio',[],0,'m',200)
 ];
-const LEVELS = ['Principiante','Intermedio','Avanzado'], MULT = [0.7,1,1.3];
-const KINDS = {chipper:'Chipper',amrap:'AMRAP',emom:'EMOM',rft:'Rondas',ladder:'Descendente'};
+const LEVELS = ['Escalado','Intermedio','Rx'], MULT = [0.7,1,1.2], LF = [0.6,0.8,1], HT = [[40,35],[50,40],[60,50]];
+let CTX = {level:1,sex:0,equip:[]};
+// Cargas Rx en kg [tipo, hombre, mujer, sufijo]; Escalado 60 %, Intermedio 80 %, Rx 100 %
+const LOAD = {'Thrusters':['bb',43,29],'Front squat':['bb',61,43],'Back squat':['bb',61,43],'Push press':['bb',43,29],'Power clean':['bb',61,43],'Peso muerto':['bb',102,70],
+ 'Sumo deadlift high pull':['bb',43,29],'Goblet squat':['kb',24,16],'KB swings':['kb',24,16],'Remo con mancuerna':['db',22.5,15],'Press con mancuernas':['db',22.5,15,' c/u'],
+ 'DB snatch':['db',22.5,15],'Devil press':['db',22.5,15,' c/u'],'Farmer carry':['kb',24,16,' c/mano'],'Wall balls':['wb',9,6],'Box jumps':['h'],'Burpee box jump over':['h'],'Step-ups al cajón':['h']};
+const nf = n => String(n).replace('.',',');
+function load(m){const L=LOAD[m.name]; if(!L)return ''; let [t,a,b,x='']=L; const i=CTX.sex;
+ if(t==='h')return HT[CTX.level][i]+' cm';
+ if(t==='bb'&&!CTX.equip.includes('bb')){ if(CTX.equip.includes('db')){t='db';a=22.5;b=15;}else{t='kb';a=24;b=16;} }
+ const st={bb:2.5,db:2.5,kb:4,wb:1}[t]; return nf(Math.max(st,Math.round((i?b:a)*LF[CTX.level]/st)*st))+' kg'+x;}
+const nameLoad = m => m.name+(load(m)?` (${load(m)})`:'');
+const KINDS = {amrap:'AMRAP',emom:'EMOM',time:'Por tiempo',chipper:'Chipper'};
 const WARM = {piernas:'10 sentadillas lentas + 10 zancadas',empuje:'Círculos de hombro + 10 flexiones lentas',tracción:'Colgarse 20 s + 10 remos escapulares',bisagra:'10 buenos días sin peso + 10 puentes',core:'30 s plancha + 10 dead bugs',total:'5 burpees lentos',cardio:'2 min de ritmo suave',acarreo:'Paseo ligero de 30 m'};
 // Clásicos: rx = avanzado, sc = escalado (principiante/intermedio)
 const CLASSICS = [
@@ -40,7 +51,7 @@ const CLASSICS = [
 const rnd = n => Math.floor(Math.random()*n);
 const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];} return a; };
 const round = x => x<20 ? Math.max(3,Math.round(x)) : Math.round(x/5)*5;
-const fmtLine = (m,r) => `${r}${m.unit?' '+m.unit:''} ${m.name}`;
+const fmtLine = (m,r) => `${r}${m.unit?' '+m.unit:''} ${nameLoad(m)}`;
 function pick(n,pool){
   const out=[], used=new Set(); let left=shuffle(pool);
   while(out.length<n && left.length){
@@ -58,27 +69,28 @@ function warmup(groups){
 }
 function fromClassic(c,level){
   const lines = level>=2?c.rx:c.sc;
-  return mk({kind:c.k,title:c.n,sub:`${c.t}. ${level>=2?'Versión Rx.':'Versión escalada.'}`,minutes:c.m,level:LEVELS[level],blocks:[{h:'',lines}],warm:warmup([]),classic:true});
+  return mk({kind:(c.k==='rft'||c.k==='ladder')?'time':c.k,title:c.n,sub:`${c.t}. ${level>=2?'Versión Rx.':'Versión escalada.'}`,minutes:c.m,level:LEVELS[level],blocks:[{h:'',lines}],warm:warmup([]),classic:true});
 }
-function generate({equip=[],level=1,minutes=30,fmt='random'}){
+function generate({equip=[],level=1,minutes=30,fmt='random',sex=0}){
+  CTX={level,sex,equip};
   const pool=MOVES.filter(m=>m.lvl<=level&&(!m.eq.length||m.eq.some(e=>equip.includes(e))));
-  const kind=fmt==='random'?Object.keys(KINDS)[rnd(5)]:fmt, k=MULT[level];
+  const kind=fmt==='random'?Object.keys(KINDS)[rnd(4)]:fmt, k=MULT[level], v=kind==='time'?(rnd(2)?'rft':'ladder'):kind;
   let sub,blocks=[],mvAll=[],stations;
-  if(kind==='chipper'){
+  if(v==='chipper'){
     const mv=pick(Math.min(minutes===20?5:minutes===30?6:8,pool.length),pool); mvAll=mv;
     sub=`Time cap ${minutes} min. Cada movimiento de una vez, en orden.`;
     blocks=[{h:'',lines:mv.map(m=>fmtLine(m,round(m.base*k*(minutes/30)*2.5)))}];
-  } else if(kind==='amrap'){
+  } else if(v==='amrap'){
     const nb=minutes>=40?2:1, per=minutes/nb, n=Math.min(minutes===20?4:5,pool.length); let prev=[];
     sub=nb===2?`2 bloques de ${per} min con 2 min de descanso.`:`Tantas rondas como puedas en ${per} min.`;
     for(let b=0;b<nb;b++){const r=pool.filter(m=>!prev.includes(m)),mv=pick(n,r.length>=n?r:pool);prev=mv;mvAll.push(...mv);
       blocks.push({h:nb===2?`Bloque ${b+1}: AMRAP ${per} min`:'',lines:mv.map(m=>fmtLine(m,round(m.base*k*0.6)))});}
-  } else if(kind==='emom'){
+  } else if(v==='emom'){
     const st=Math.min(minutes===30?5:4,pool.length),mv=pick(st,pool); mvAll=mv;
     sub=`${minutes} min. Haces la estación al empezar el minuto y descansas lo que sobre. ${minutes/st} rondas.`;
     stations=mv.map(m=>fmtLine(m,round(m.base*k*0.5)));
     blocks=[{h:'',lines:stations.map((l,i)=>`Min ${i+1}: ${l}`)}];
-  } else if(kind==='rft'){
+  } else if(v==='rft'){
     const r=minutes===20?4:minutes===30?5:6,mv=pick(Math.min(4,pool.length),pool); mvAll=mv;
     sub=`${r} rondas por tiempo. Time cap ${minutes} min.`;
     blocks=[{h:'',lines:mv.map(m=>fmtLine(m,round(m.base*k*0.7)))}];
@@ -86,7 +98,7 @@ function generate({equip=[],level=1,minutes=30,fmt='random'}){
     const p=pool.filter(m=>m.unit!=='m'),mv=pick(minutes===20?2:3,p); mvAll=mv;
     const sch={20:[21,15,9],30:[30,21,15,9],40:[40,30,20,10]}[minutes].map(x=>round(x*k));
     sub=`${sch.join('-')} por tiempo. Time cap ${minutes} min.`;
-    blocks=[{h:'',lines:mv.map(m=>`${m.name}${m.unit?' ('+m.unit+')':''}`)}];
+    blocks=[{h:'',lines:mv.map(m=>nameLoad(m)+(m.unit?' ('+m.unit+')':''))}];
   }
   return mk({kind,title:KINDS[kind],sub,minutes,level:LEVELS[level],blocks,stations,warm:warmup(mvAll.map(m=>m.group))});
 }

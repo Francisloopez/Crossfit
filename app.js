@@ -1,44 +1,37 @@
 const $=s=>document.querySelector(s), KEY='wods.v1';
-const def={equip:[],level:1,minutes:30,fmt:'random',items:[]};
+const def={equip:[],level:1,minutes:30,fmt:'random',sex:0,items:[]};
 let S; try{S={...def,...JSON.parse(localStorage.getItem(KEY)||'{}')};}catch{S={...def};}
 let view='gen',current=null,T=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch{}};
-const FM={random:'Aleatorio',...KINDS};
+const FM={...KINDS,random:'Aleatorio'};
 const seg=(n,o,sel)=>`<div class="seg" data-name="${n}">`+o.map(([v,l])=>`<button data-v="${v}" class="${String(v)===String(sel)?'on':''}">${l}</button>`).join('')+'</div>';
-const li=l=>`<li>${l.replace(/^((?:Min \d+: )?)(\d+(?: cal| m| km)?)/,'$1<b>$2</b>')}</li>`;
-const find=id=>S.items.find(i=>i.id===id);
-
-function card(w){
-  const it=find(w.id)||w, tag=KINDS[w.kind]||w.kind.toUpperCase();
-  return `<article class="card" data-id="${w.id}" data-k="${w.kind}">
-  <div class="badge">${w.classic?'Clásico · ':''}${w.minutes} min · ${w.level}</div>
-  <h3>${w.title}</h3><div class="sub">${w.sub}</div>
-  ${w.blocks.map(b=>(b.h?`<div class="blk">${b.h}</div>`:'')+`<ul>${b.lines.map(li).join('')}</ul>`).join('')}
-  <details><summary>Calentamiento (6-8 min)</summary><ul>${w.warm.map(x=>`<li>${x}</li>`).join('')}</ul></details>
-  <div class="act"><button class="go" data-a="timer">Empezar</button>
-  <button data-a="fav" class="${it.fav?'on':''}">${it.fav?'★ Favorito':'☆ Favorito'}</button>
-  <button data-a="done" class="${it.done?'on':''}">${it.done?'Hecho ✓':'Hecho'}</button></div>
-  ${it.done?`<div class="log"><input data-f="result" placeholder="Resultado (tiempo / rondas)" value="${it.result||''}">
-  <select data-f="rpe"><option value="">Esfuerzo</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${it.rpe==n?'selected':''}>${n}</option>`).join('')}</select></div><div class="sub">Hecho el ${it.date}</div>`:''}
-  <button class="tiny" data-a="share">Compartir o copiar</button></article>`;
-}
-function stats(){
-  const d=S.items.filter(i=>i.done), wk=d.filter(i=>Date.now()-i.doneAt<6048e5).length;
-  return `<div class="stats"><div class="stat"><b>${d.length}</b><span>hechos</span></div><div class="stat"><b>${d.reduce((a,i)=>a+i.minutes,0)}</b><span>minutos</span></div><div class="stat"><b>${wk}</b><span>esta semana</span></div></div>`;
-}
+const li=l=>{const m=l.match(/^(Min \d+: )?(\d+(?: cal| m| km)?) (.*)$/);return m?`<li><b>${m[2]}</b><span>${m[1]?`<i>${m[1].replace(': ','')}</i>`:''}${m[3]}</span></li>`:`<li><b>•</b><span>${l}</span></li>`;};
+const find=id=>S.items.find(i=>i.id===id), kk=k=>k==='rft'||k==='ladder'?'time':k;
+function card(w){const it=find(w.id)||w;return `<article class="wod" data-id="${w.id}" data-k="${kk(w.kind)}">
+<div class="pills"><span>${w.minutes} min</span><span>${w.level}</span>${w.classic?'<span>Clásico</span>':''}</div>
+<h3>${w.title}</h3><p class="sub">${w.sub}</p>
+${w.blocks.map(b=>(b.h?`<div class="blk">${b.h}</div>`:'')+`<ol>${b.lines.map(li).join('')}</ol>`).join('')}
+<details><summary>Calentamiento</summary><ol class="wu">${w.warm.map(x=>`<li><span>${x}</span></li>`).join('')}</ol></details>
+<div class="act"><button class="go" data-a="timer">Empezar</button><button data-a="fav" class="sq ${it.fav?'on':''}">${it.fav?'★':'☆'}</button><button data-a="done" class="${it.done?'on':''}">${it.done?'Hecho ✓':'Hecho'}</button></div>
+${it.done?`<div class="log"><input data-f="result" placeholder="Resultado (tiempo o rondas)" value="${it.result||''}"><select data-f="rpe"><option value="">Esfuerzo</option>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${it.rpe==n?'selected':''}>${n}</option>`).join('')}</select></div><p class="sub">Hecho el ${it.date}</p>`:''}
+<button class="tiny" data-a="share">Compartir o copiar</button></article>`;}
+function stats(){const d=S.items.filter(i=>i.done),wk=d.filter(i=>Date.now()-i.doneAt<6048e5).length;
+return `<div class="stats"><div><b>${d.length}</b><span>hechos</span></div><div><b>${d.reduce((x,i)=>x+i.minutes,0)}</b><span>minutos</span></div><div><b>${wk}</b><span>esta semana</span></div></div>`;}
+const head=(k,t)=>`<header><p class="kick">${k}</p><h1>${t}</h1></header>`;
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.view===view));
   let h='';
   if(view==='gen'){
-    h=`<h1>WOD largo</h1><p class="lead">Elige tu material y genera la sesión.</p><h2>Material</h2><div class="row">`+Object.entries(EQUIP).map(([k,l])=>`<button class="chip ${S.equip.includes(k)?'on':''}" data-eq="${k}">${l}</button>`).join('')+'</div>'
-    +'<h2>Nivel</h2>'+seg('level',LEVELS.map((l,i)=>[i,l]),S.level)+'<h2>Tiempo</h2>'+seg('minutes',[20,30,40].map(m=>[m,m+' min']),S.minutes)
-    +'<h2>Formato</h2>'+seg('fmt',Object.entries(FM),S.fmt)+`<button class="primary" data-a="gen">${current?'Generar otro':'Generar WOD'}</button>`+(current?card(current):'');
+    h=head('Entrenamiento largo','WOD largo')+`<section class="sheet"><h2>Material</h2><div class="chips">`+Object.entries(EQUIP).map(([k,l])=>`<button class="chip ${S.equip.includes(k)?'on':''}" data-eq="${k}">${l}</button>`).join('')+'</div>'
+    +'<h2>Nivel</h2>'+seg('level',LEVELS.map((l,i)=>[i,l]),S.level)+'<h2>Cargas Rx</h2>'+seg('sex',[[0,'Hombre'],[1,'Mujer']],S.sex)
+    +'<h2>Tiempo</h2>'+seg('minutes',[20,30,40].map(m=>[m,m+' min']),S.minutes)+'<h2>Formato</h2>'+seg('fmt',Object.entries(FM),S.fmt)+'</section>'
+    +`<button class="primary" data-a="gen">${current?'Generar otro':'Generar WOD'}</button>`+(current?card(current):'');
   } else if(view==='cl'){
-    h=`<h1>Clásicos</h1><p class="lead">Benchmarks de CrossFit para medir tu progreso. Se adaptan a tu nivel (${LEVELS[S.level]}).</p>`
-    +CLASSICS.map(c=>`<article class="card" data-k="${c.k}"><h3>${c.n}</h3><div class="sub">${c.t}</div><ul>${(S.level>=2?c.rx:c.sc).map(li).join('')}</ul><div class="act"><button class="go" data-cl="${c.n}">Usar este WOD</button></div></article>`).join('');
+    h=head('Benchmarks','Clásicos')+`<p class="lead">Se adaptan a tu nivel (${LEVELS[S.level]}).</p>`
+    +CLASSICS.map(c=>`<article class="wod" data-k="${kk(c.k)}"><div class="pills"><span>${c.m} min</span></div><h3>${c.n}</h3><p class="sub">${c.t}</p><ol>${(S.level>=2?c.rx:c.sc).map(li).join('')}</ol><div class="act"><button class="go" data-cl="${c.n}">Usar este WOD</button></div></article>`).join('');
   } else {
     const l=S.items.filter(i=>view==='fav'?i.fav:i.done);
-    h=`<h1>${view==='fav'?'Favoritos':'Hechos'}</h1>`+(view==='done'?stats():'')+(l.length?l.map(card).join(''):`<p class="empty">${view==='fav'?'Aún no tienes favoritos.':'Aún no has marcado ningún WOD como hecho.'}</p>`)+'<button class="tiny" data-a="exp">Exportar datos (JSON)</button>';
+    h=head('Tu registro',view==='fav'?'Favoritos':'Hechos')+(view==='done'?stats():'')+(l.length?l.map(card).join(''):`<p class="empty">${view==='fav'?'Aún no tienes favoritos.':'Aún no has marcado ningún WOD como hecho.'}</p>`)+'<button class="tiny" data-a="exp">Exportar datos (JSON)</button>';
   }
   $('#app').innerHTML=h;
 }
@@ -57,7 +50,7 @@ function startTimer(w){
   const down=w.kind==='amrap'||w.kind==='emom'; if(ac&&ac.state==='suspended')ac.resume();
   T={w,down,total:w.minutes*60,t0:Date.now()+10000,paused:null,min:-1,iv:setInterval(tick,200)};
   try{navigator.wakeLock.request('screen').then(x=>wl=x);}catch{}
-  $('#timer').hidden=false; beep(440,.05); tick();
+  $('#timer').dataset.k=kk(w.kind);$('#timer').hidden=false; beep(440,.05); tick();
 }
 function tick(){
   if(!T)return; if(T.paused)return;

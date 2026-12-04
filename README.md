@@ -52,3 +52,8 @@ Para una prueba rápida sin HTTPS: con el servidor del Paso 1 y el iPhone en la 
 - Al marcar un WOD como hecho puedes apuntar resultado y esfuerzo (1-10); estadísticas en la pestaña Hechos.
 - Compartir/copiar el WOD como texto.
 Para actualizar GitHub: sube de nuevo todos los archivos (reemplazan a los anteriores).
+
+## Novedades v3
+- Diseño nuevo: paneles de color por formato, números grandes y barra de navegación flotante.
+- Niveles: Escalado, Intermedio y Rx. Cada movimiento con barra, mancuerna, kettlebell, balón o cajón lleva su carga (Escalado 60 %, Intermedio 80 %, Rx 100 %). Selector de cargas Rx para hombre o mujer.
+- Formatos en este orden: AMRAP, EMOM, Por tiempo (rondas o descendente) y Chipper.
