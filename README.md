@@ -42,3 +42,13 @@ Para una prueba rápida sin HTTPS: con el servidor del Paso 1 y el iPhone en la 
 ## Próximas iteraciones posibles
 - Sincronizar favoritos y WODs hechos con tu pareja (Supabase).
 - Importar JSON, editar WODs, temporizador integrado, historial con estadísticas.
+
+## Novedades v2
+- Formatos nuevos: rondas por tiempo y descendente (21-15-9), además de chipper, AMRAP y EMOM.
+- Más de 45 movimientos (gimnásticos, olímpicos, carries, cardio) filtrados por material y nivel. Anillas añadidas al material.
+- Pestaña Clásicos: Cindy, Mary, Chelsea, Fran, Karen, Angie, Barbara, Helen, Nancy, Annie, DT y Murph, en versión Rx (avanzado) o escalada.
+- Temporizador a pantalla completa con cuenta atrás de 10 s, pitidos y aviso por minuto en EMOM.
+- Calentamiento sugerido según los movimientos del WOD.
+- Al marcar un WOD como hecho puedes apuntar resultado y esfuerzo (1-10); estadísticas en la pestaña Hechos.
+- Compartir/copiar el WOD como texto.
+Para actualizar GitHub: sube de nuevo todos los archivos (reemplazan a los anteriores).
