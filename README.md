@@ -1,1 +1,44 @@
-# Crossfit
+# WOD largo
+
+PWA minimalista para generar chippers, AMRAP y EMOM de 20, 30 o 40 minutos.
+Sin dependencias ni compilación: HTML + CSS + JavaScript.
+
+## Qué hace (v1)
+- Eliges material, nivel (principiante, intermedio, avanzado), tiempo y formato.
+- Genera un WOD equilibrado: nunca repite el mismo grupo muscular seguido.
+- Lo guardas como favorito y lo marcas como hecho (con fecha).
+- Los datos se guardan en el móvil (`localStorage`) y se pueden exportar a JSON.
+
+## Archivos
+| Archivo | Para qué sirve |
+|---|---|
+| `index.html` | Estructura de la página |
+| `style.css` | Diseño claro y minimalista |
+| `gen.js` | Lógica del generador y lista de movimientos |
+| `app.js` | Interfaz, favoritos, hechos, exportar |
+| `manifest.json`, `sw.js`, `icon-*.png` | Lo que convierte la web en app instalable |
+
+## Paso 1: probarla en Windows
+1. Descomprime la carpeta `wod-app`.
+2. Abre una terminal dentro de la carpeta.
+3. Arranca un servidor local: `python -m http.server 8080` (o `npx serve`).
+4. Abre `http://localhost:8080` en el navegador.
+
+## Paso 2: instalarla en el iPhone
+Safari solo permite instalar y usar sin conexión una PWA servida por HTTPS. La opción más simple y gratuita es GitHub Pages:
+1. Crea un repositorio nuevo en GitHub y sube el contenido de la carpeta (los archivos en la raíz).
+2. En el repositorio: Settings → Pages → Branch `main` → carpeta `/ (root)` → Save.
+3. Espera un minuto y abre la URL `https://TU-USUARIO.github.io/NOMBRE-REPO/` en Safari del iPhone.
+4. Botón Compartir → Añadir a pantalla de inicio.
+
+Para una prueba rápida sin HTTPS: con el servidor del Paso 1 y el iPhone en la misma wifi, abre `http://IP-DE-TU-PC:8080` en Safari (funciona, pero no se puede instalar ni usar offline).
+
+## Cómo ajustar cosas
+- Añadir o quitar movimientos: lista `MOVES` en `gen.js` (nombre, grupo, material, nivel mínimo, unidad, repeticiones base).
+- Cambiar la dificultad: `MULT` y los factores de repeticiones en `generate()`.
+- Colores: variables al principio de `style.css`.
+- Si cambias archivos y el iPhone sigue mostrando lo anterior, sube el número de `C='wod-v1'` en `sw.js`.
+
+## Próximas iteraciones posibles
+- Sincronizar favoritos y WODs hechos con tu pareja (Supabase).
+- Importar JSON, editar WODs, temporizador integrado, historial con estadísticas.

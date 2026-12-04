@@ -1,0 +1,25 @@
+:root{--bg:#f7f8fa;--card:#fff;--ink:#1c2530;--mute:#6b7785;--line:#e4e8ee;--acc:#2f6f8f;--accbg:#e6f0f5}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px 110px}
+h1{font-size:22px;font-weight:650;margin:0 0 18px;letter-spacing:-.01em}
+h2{font-size:14px;font-weight:600;color:var(--mute);margin:20px 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.seg button,.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 13px;font:inherit;font-size:15px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.on-btn,.seg button.on,.chip.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
+.primary{width:100%;margin-top:22px;background:var(--acc);color:#fff;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:18px}
+.card h3{margin:0 0 2px;font-size:18px}
+.card .sub{color:var(--mute);font-size:14px;margin-bottom:10px}
+.card ul{margin:6px 0 10px;padding-left:20px}
+.card .blk{font-weight:600;margin-top:10px}
+.act{display:flex;gap:8px;margin-top:12px}
+.act button{flex:1;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;font:inherit;font-size:15px;color:var(--ink)}
+.act button.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:600}
+.empty{color:var(--mute);margin-top:30px;text-align:center}
+.tiny{background:none;border:0;color:var(--mute);font-size:13px;margin-top:20px;padding:6px 0}
+#tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{flex:1;border:0;background:none;padding:14px 0;font:inherit;font-size:15px;color:var(--mute)}
+#tabs button.on{color:var(--acc);font-weight:650}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
