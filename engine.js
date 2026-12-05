@@ -2,31 +2,30 @@
 const LEVELS=['Escalado','Intermedio','Rx'],LF=[0.6,0.8,1],LFAC=[1.25,1,0.9],MUL=[0.7,1,1.2],HT=[[40,35],[50,40],[60,50]];
 const KINDS={amrap:'AMRAP',emom:'EMOM',time:'Por tiempo',chipper:'Chipper',int:'Intervalos'};
 const NAMES={bb:'Barra y discos',db:'Mancuernas',kb:'Kettlebells',wb:'Balón (wall ball)',sb:'Saco de arena',box:'Cajón',bar:'Barra de dominadas',rings:'Anillas',rope:'Comba',row:'Remo',bike:'Bici',ski:'SkiErg',ab:'Rueda abdominal'};
-const INV0={bb:{on:false,max:60},db:{on:false,l:'10,15,20'},kb:{on:false,l:'12,16,24'},wb:{on:false,l:'6,9'},sb:{on:false,l:'20,30'},box:{on:false,l:'50,60'},bar:{on:false},rings:{on:false},rope:{on:false},row:{on:false},bike:{on:false},ski:{on:false},ab:{on:false}};
+const INV0=Object.fromEntries(Object.keys(NAMES).map(k=>[k,false]));
 const MV=Object.fromEntries(MOVES.map(m=>[m.name,m]));
 const GRIP=new Set(['Dominadas','Chest to bar','Muscle-ups','Toes to bar','Rodillas al pecho colgado','Peso muerto','KB swings','Farmer carry','Sandbag carry','Power clean','Hang power snatch','DB snatch','Remo australiano','Sumo deadlift high pull','Burpee pull-ups']);
 const PACE={'Dominadas':3.5,'Chest to bar':4,'Muscle-ups':9,'Toes to bar':3.5,'Handstand push-ups':5,'Wall walks':14,'Pistols asistidas':4,'Burpees':4.5,'Burpee pull-ups':6,'Burpee box jump over':6,'Thrusters':3.5,'Devil press':6,'Power clean':4,'Hang power snatch':4.5,'Overhead squat':5,'Peso muerto':3.2,'Front squat':3.5,'Back squat':3.5,'Push press':3.2,'Sentadilla búlgara':3.5,'Box jumps':2.8,'Wall balls':3,'Comba (simples)':.6,'Dobles de comba':1.3,'Correr':.33,'Farmer carry':.9,'Sandbag carry':.9,'KB swings':2,'Sit-ups':2,'Russian twists':1.2,'Mountain climbers':1,'Jumping jacks':.9};
 const REF={db:[22.5,15],kb:[24,16]};
 const rnd=n=>Math.floor(Math.random()*n),shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
 const nf=n=>String(n).replace('.',','),rr=x=>x<20?Math.max(3,Math.round(x)):Math.round(x/5)*5;
-const nums=l=>String(l||'').split(/[,;\s]+/).map(Number).filter(x=>x>0);
+const STD={db:[5,7.5,10,12.5,15,17.5,20,22.5,25,30],kb:[8,12,16,20,24,28,32],wb:[3,4,6,9],sb:[10,15,20,25,30,40]};
 const near=(ls,t)=>ls.reduce((p,c)=>Math.abs(c-t)<Math.abs(p-t)?c:p,ls[0]);
-const avail=(inv,e)=>{const v=inv[e];return !!v&&v.on&&(e==='bb'?v.max>0:('l' in v)?nums(v.l).length>0:true);};
+const avail=(inv,e)=>!!inv[e];
 const impl=(m,inv)=>m.eq.length?m.eq.find(e=>avail(inv,e)):'bw';
 const ok=(m,inv,lv)=>m.lvl<=lv&&!!impl(m,inv);
 const md=m=>m.group==='cardio'?'M':(LOAD[m.name]&&LOAD[m.name][0]!=='h')||m.group==='acarreo'?'W':'G';
 const pace=m=>PACE[m.name]??(m.unit==='cal'?3.3:m.unit==='m'?.33:m.group==='cardio'?1:2.8);
-function loadOf(m,inv,lv,sex){
-  const L=LOAD[m.name]; if(!L)return{t:'',kg:0,h:0}; let [t,a,b,x='']=L;
-  if(t==='h'){const hs=nums(inv.box.l),tg=HT[lv][sex];return{t:(hs.length?near(hs,tg):tg)+' cm',kg:0,h:0};}
-  const im=impl(m,inv); let ref=sex?b:a,ty=t;
-  if(im!==t&&REF[im]){ty=im;ref=REF[im][sex];}
-  const tg=ref*LF[lv]; let kg;
-  if(ty==='bb')kg=Math.min(Math.max(Math.round(tg/2.5)*2.5,15),inv.bb.max||tg);
-  else{const ls=nums(inv[ty].l);kg=near(ls,tg);}
-  return{t:nf(kg)+' kg'+x,kg,h:kg/ref};
+// Carga: se muestra la Rx y la del nivel (Escalado 60 %, Intermedio 80 %); el material solo dice qué tienes, no cuántos kg
+function loadOf(m,inv,lv,sex,ov){
+  const L=LOAD[m.name];if(!L)return{t:'',kg:0,h:0};let [t,a,b,x='']=L;
+  if(t==='h')return{t:HT[lv][sex]+' cm',kg:0,h:0};
+  const im=impl(m,inv)||t;let rx=ov?ov[sex]:(sex?b:a),ty=t;
+  if(im!==t&&REF[im]){ty=im;rx=REF[im][sex];}
+  const q=v=>ty==='bb'?Math.round(v/2.5)*2.5:near(STD[ty],v),r=q(rx),k=q(rx*LF[lv]);
+  return{t:k===r?nf(r)+' kg'+x:`${nf(k)} kg${x} (Rx ${nf(r)})`,kg:k,h:k/r};
 }
-const mkItem=(m,r,inv,lv,sex)=>{const L=loadOf(m,inv,lv,sex);return{n:m.name,r,u:m.unit,l:L.t,kg:L.kg,h:L.h,g:m.group,md:md(m)};};
+const mkItem=(m,r,inv,lv,sex,ov)=>{const L=loadOf(m,inv,lv,sex,ov);return{n:m.name,r,u:m.unit,l:L.t,kg:L.kg,h:L.h,g:m.group,md:md(m)};};
 const secs=(i,lv)=>i.r*pace(MV[i.n])*LFAC[lv],pass=(it,lv)=>it.reduce((a,i)=>a+secs(i,lv)+6,0);
 const maxR=i=>{const p=pace(MV[i.n]);return i.u==='m'?800:i.u==='cal'?60:p>=8?15:p>=4?40:i.kg>0?75:120;};
 function calib(it,tg,lv){for(let k=0;k<3;k++){const s=tg/pass(it,lv);it.forEach(i=>i.r=rr(Math.min(Math.max(i.r*s,3),i.r*4,maxR(i))));}}
@@ -94,4 +93,11 @@ function build({minutes,fmt,lv,sex,inv,recent=[]}){
   for(let t=0;t<25;t++){const w=draft(kind,minutes,lv,sex,inv,pool,recent);if(!best||w.an.score>best.an.score)best=w;}
   return best;
 }
-if(typeof module!=='undefined')module.exports={build,analyze,MOVES,ok,mkItem,CLASSICS,INV0};
+function fromClassic(c,lv,sex,inv){
+  const it=(lv>=1?c.rx:c.sc).map(([n,r,ov])=>mkItem(MV[n],r,inv,lv,sex,ov));
+  const w={id:Date.now().toString(36)+rnd(999),at:Date.now(),kind:c.k==='rft'||c.k==='ladder'?'time':c.k,lv,sex,classic:true,title:c.n,minutes:c.m,fav:false,done:false,res:{},blocks:[{h:'',items:it,all:c.all}],names:it.map(i=>i.n),warm:warmup(it.map(i=>i.g))};
+  if(c.sch)w.scheme=c.sch;if(c.rd)w.rounds=c.rd;
+  w.sub=(c.d||(c.sch?c.sch.join('-')+' por tiempo.':c.rd?c.rd+' rondas por tiempo.':'Por tiempo.'))+` ${lv>=1?'Movimientos Rx':'Versión escalada sugerida'}; cap orientativo ${c.m} min.`;return w;
+}
+const missing=(w,inv)=>[...new Set(w.blocks.flatMap(b=>b.items).filter(i=>i.n&&MV[i.n]&&MV[i.n].eq.length&&!impl(MV[i.n],inv)).map(i=>NAMES[MV[i.n].eq[0]]))];
+if(typeof module!=='undefined')module.exports={build,analyze,MOVES,ok,mkItem,CLASSICS,INV0,fromClassic,missing};
