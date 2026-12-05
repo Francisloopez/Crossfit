@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f7f8fa">
+<meta name="theme-color" content="#fafaf5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="WOD largo">
 <link rel="manifest" href="manifest.json">
@@ -13,13 +13,9 @@
 </head>
 <body>
 <main id="app"></main>
-<div id="timer" hidden><div id="tl"></div><div id="tt"></div><div id="ts"></div><div class="act"><button id="tp">Pausa</button><button id="tx">Cerrar</button></div></div>
-<nav id="tabs">
-  <button data-view="gen" class="on">Generar</button>
-  <button data-view="cl">Clásicos</button>
-  <button data-view="fav">Favoritos</button>
-  <button data-view="done">Hechos</button>
-</nav>
+<div id="sheet" hidden></div>
+<div id="timer" hidden><div id="tl"></div><div id="tt"></div><div id="ts"></div><div class="tb"><button id="tp">Pausa</button><button id="tx">Cerrar</button></div></div>
+<nav id="tabs"><button data-view="home" class="on">Entrenar</button><button data-view="cl">Clásicos</button><button data-view="hist">Historial</button></nav>
 <script src="gen.js"></script>
 <script src="app.js"></script>
 </body>

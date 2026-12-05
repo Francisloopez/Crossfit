@@ -1,5 +1,5 @@
 // Generador de WODs: lógica pura (navegador y Node)
-const EQUIP = {db:'Mancuernas',kb:'Kettlebell',bb:'Barra con discos',bar:'Barra de dominadas',rings:'Anillas',box:'Cajón',wb:'Balón (wall ball)',rope:'Comba',row:'Remo',bike:'Bici'};
+const EQUIP = {db:'Mancuernas',kb:'Kettlebell',bb:'Barra con discos',bar:'Barra de dominadas',rings:'Anillas',box:'Cajón',wb:'Balón (wall ball)',rope:'Comba',row:'Remo',bike:'Bici',sb:'Saco de arena',ski:'SkiErg',ab:'Rueda abdominal'};
 const M = (name,group,eq,lvl,unit,base)=>({name,group,eq,lvl,unit,base});
 const MOVES = [
  M('Sentadillas','piernas',[],0,'',20), M('Zancadas','piernas',[],0,'',20), M('Sentadilla búlgara','piernas',[],1,'',12),
@@ -17,21 +17,24 @@ const MOVES = [
  M('Devil press','total',['db'],1,'',8), M('Burpee box jump over','total',['box'],1,'',10),
  M('Farmer carry','acarreo',['db','kb'],0,'m',40),
  M('Remo','cardio',['row'],0,'cal',15), M('Bici','cardio',['bike'],0,'cal',15), M('Comba (simples)','cardio',['rope'],0,'',50),
- M('Dobles de comba','cardio',['rope'],1,'',30), M('Mountain climbers','cardio',[],0,'',40), M('Jumping jacks','cardio',[],0,'',50), M('Correr','cardio',[],0,'m',200)
+ M('Dobles de comba','cardio',['rope'],1,'',30), M('Mountain climbers','cardio',[],0,'',40), M('Jumping jacks','cardio',[],0,'',50), M('Correr','cardio',[],0,'m',200),
+ M('Sandbag clean','bisagra',['sb'],1,'',10), M('Sandbag carry','acarreo',['sb'],0,'m',40), M('Sandbag over shoulder','total',['sb'],0,'',12),
+ M('SkiErg','cardio',['ski'],0,'cal',15), M('Rueda abdominal','core',['ab'],1,'',12), M('Overhead squat','piernas',['bb'],2,'',10),
+ M('Hang power snatch','bisagra',['bb'],2,'',10), M('Wall walks','empuje',[],1,'',5), M('Hollow rocks','core',[],1,'',20), M('Burpee pull-ups','total',['bar'],1,'',10)
 ];
 const LEVELS = ['Escalado','Intermedio','Rx'], MULT = [0.7,1,1.2], LF = [0.6,0.8,1], HT = [[40,35],[50,40],[60,50]];
-let CTX = {level:1,sex:0,equip:[]};
+let CTX = {level:1,sex:0,equip:[]}, AVOID = new Set();
 // Cargas Rx en kg [tipo, hombre, mujer, sufijo]; Escalado 60 %, Intermedio 80 %, Rx 100 %
 const LOAD = {'Thrusters':['bb',43,29],'Front squat':['bb',61,43],'Back squat':['bb',61,43],'Push press':['bb',43,29],'Power clean':['bb',61,43],'Peso muerto':['bb',102,70],
  'Sumo deadlift high pull':['bb',43,29],'Goblet squat':['kb',24,16],'KB swings':['kb',24,16],'Remo con mancuerna':['db',22.5,15],'Press con mancuernas':['db',22.5,15,' c/u'],
- 'DB snatch':['db',22.5,15],'Devil press':['db',22.5,15,' c/u'],'Farmer carry':['kb',24,16,' c/mano'],'Wall balls':['wb',9,6],'Box jumps':['h'],'Burpee box jump over':['h'],'Step-ups al cajón':['h']};
+ 'DB snatch':['db',22.5,15],'Devil press':['db',22.5,15,' c/u'],'Farmer carry':['kb',24,16,' c/mano'],'Wall balls':['wb',9,6],'Sandbag clean':['sb',40,25],'Sandbag over shoulder':['sb',40,25],'Overhead squat':['bb',43,29],'Hang power snatch':['bb',43,29],'Box jumps':['h'],'Burpee box jump over':['h'],'Step-ups al cajón':['h']};
 const nf = n => String(n).replace('.',',');
 function load(m){const L=LOAD[m.name]; if(!L)return ''; let [t,a,b,x='']=L; const i=CTX.sex;
  if(t==='h')return HT[CTX.level][i]+' cm';
  if(t==='bb'&&!CTX.equip.includes('bb')){ if(CTX.equip.includes('db')){t='db';a=22.5;b=15;}else{t='kb';a=24;b=16;} }
- const st={bb:2.5,db:2.5,kb:4,wb:1}[t]; return nf(Math.max(st,Math.round((i?b:a)*LF[CTX.level]/st)*st))+' kg'+x;}
+ const st={bb:2.5,db:2.5,kb:4,wb:1,sb:5}[t]; return nf(Math.max(st,Math.round((i?b:a)*LF[CTX.level]/st)*st))+' kg'+x;}
 const nameLoad = m => m.name+(load(m)?` (${load(m)})`:'');
-const KINDS = {amrap:'AMRAP',emom:'EMOM',time:'Por tiempo',chipper:'Chipper'};
+const KINDS = {amrap:'AMRAP',emom:'EMOM',time:'Por tiempo',chipper:'Chipper',int:'Intervalos'};
 const WARM = {piernas:'10 sentadillas lentas + 10 zancadas',empuje:'Círculos de hombro + 10 flexiones lentas',tracción:'Colgarse 20 s + 10 remos escapulares',bisagra:'10 buenos días sin peso + 10 puentes',core:'30 s plancha + 10 dead bugs',total:'5 burpees lentos',cardio:'2 min de ritmo suave',acarreo:'Paseo ligero de 30 m'};
 // Clásicos: rx = avanzado, sc = escalado (principiante/intermedio)
 const CLASSICS = [
@@ -53,7 +56,7 @@ const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=rnd(i+
 const round = x => x<20 ? Math.max(3,Math.round(x)) : Math.round(x/5)*5;
 const fmtLine = (m,r) => `${r}${m.unit?' '+m.unit:''} ${nameLoad(m)}`;
 function pick(n,pool){
-  const out=[], used=new Set(); let left=shuffle(pool);
+  const out=[], used=new Set(); let left=shuffle(pool).sort((a,b)=>AVOID.has(a.name)-AVOID.has(b.name));
   while(out.length<n && left.length){
     const last=out.length?out[out.length-1].group:null;
     const c=left.find(m=>m.group!==last&&!used.has(m.group))||left.find(m=>m.group!==last)||left[0];
@@ -71,35 +74,39 @@ function fromClassic(c,level){
   const lines = level>=2?c.rx:c.sc;
   return mk({kind:(c.k==='rft'||c.k==='ladder')?'time':c.k,title:c.n,sub:`${c.t}. ${level>=2?'Versión Rx.':'Versión escalada.'}`,minutes:c.m,level:LEVELS[level],blocks:[{h:'',lines}],warm:warmup([]),classic:true});
 }
-function generate({equip=[],level=1,minutes=30,fmt='random',sex=0}){
-  CTX={level,sex,equip};
+function generate({equip=[],level=1,minutes=30,fmt='random',sex=0,recent=[]}){
+  CTX={level,sex,equip}; AVOID=new Set(recent);
   const pool=MOVES.filter(m=>m.lvl<=level&&(!m.eq.length||m.eq.some(e=>equip.includes(e))));
-  const kind=fmt==='random'?Object.keys(KINDS)[rnd(4)]:fmt, k=MULT[level], v=kind==='time'?(rnd(2)?'rft':'ladder'):kind;
-  let sub,blocks=[],mvAll=[],stations;
+  const kind=fmt==='random'?Object.keys(KINDS)[rnd(5)]:fmt, k=MULT[level], v=kind==='time'?(rnd(2)?'rft':'ladder'):kind;
+  let sub,blocks=[],mvAll=[],stations,iv,scheme,mins=minutes;
   if(v==='chipper'){
-    const mv=pick(Math.min(minutes===20?5:minutes===30?6:8,pool.length),pool); mvAll=mv;
+    const mv=pick(Math.min(Math.max(Math.round(minutes/5),4),9,pool.length),pool); mvAll=mv;
     sub=`Time cap ${minutes} min. Cada movimiento de una vez, en orden.`;
     blocks=[{h:'',lines:mv.map(m=>fmtLine(m,round(m.base*k*(minutes/30)*2.5)))}];
   } else if(v==='amrap'){
-    const nb=minutes>=40?2:1, per=minutes/nb, n=Math.min(minutes===20?4:5,pool.length); let prev=[];
-    sub=nb===2?`2 bloques de ${per} min con 2 min de descanso.`:`Tantas rondas como puedas en ${per} min.`;
+    const nb=minutes>=55?3:minutes>=40?2:1, per=Math.round(minutes/nb), n=Math.min(per<=15?4:5,pool.length); let prev=[];
+    sub=nb>1?`${nb} bloques de ${per} min con 2 min de descanso.`:`Tantas rondas como puedas en ${per} min.`;
     for(let b=0;b<nb;b++){const r=pool.filter(m=>!prev.includes(m)),mv=pick(n,r.length>=n?r:pool);prev=mv;mvAll.push(...mv);
-      blocks.push({h:nb===2?`Bloque ${b+1}: AMRAP ${per} min`:'',lines:mv.map(m=>fmtLine(m,round(m.base*k*0.6)))});}
+      blocks.push({h:nb>1?`Bloque ${b+1}: AMRAP ${per} min`:'',lines:mv.map(m=>fmtLine(m,round(m.base*k*0.6)))});}
   } else if(v==='emom'){
-    const st=Math.min(minutes===30?5:4,pool.length),mv=pick(st,pool); mvAll=mv;
-    sub=`${minutes} min. Haces la estación al empezar el minuto y descansas lo que sobre. ${minutes/st} rondas.`;
+    const st=Math.min(minutes%4===0?4:minutes%5===0?5:3,pool.length),mv=pick(st,pool); mvAll=mv;
+    sub=`${minutes} min. Haces la estación al empezar el minuto y descansas lo que sobre. ${Math.round(minutes/st)} rondas.`;
     stations=mv.map(m=>fmtLine(m,round(m.base*k*0.5)));
     blocks=[{h:'',lines:stations.map((l,i)=>`Min ${i+1}: ${l}`)}];
+  } else if(v==='int'){
+    const nb=Math.min(Math.max(Math.round(minutes/8),3),6), rest=1, work=Math.floor(minutes/nb)-rest, mv=pick(Math.min(3,pool.length),pool); mvAll=mv; mins=nb*(work+rest); iv={nb,work,rest};
+    sub=`${nb} bloques de ${work} min de trabajo (AMRAP) con ${rest} min de descanso. Apunta las rondas de cada bloque.`;
+    blocks=[{h:'',lines:mv.map(m=>fmtLine(m,round(m.base*k*0.6)))}];
   } else if(v==='rft'){
-    const r=minutes===20?4:minutes===30?5:6,mv=pick(Math.min(4,pool.length),pool); mvAll=mv;
+    const r=Math.max(3,Math.round(minutes/6)),mv=pick(Math.min(4,pool.length),pool); mvAll=mv;
     sub=`${r} rondas por tiempo. Time cap ${minutes} min.`;
     blocks=[{h:'',lines:mv.map(m=>fmtLine(m,round(m.base*k*0.7)))}];
   } else {
-    const p=pool.filter(m=>m.unit!=='m'),mv=pick(minutes===20?2:3,p); mvAll=mv;
-    const sch={20:[21,15,9],30:[30,21,15,9],40:[40,30,20,10]}[minutes].map(x=>round(x*k));
-    sub=`${sch.join('-')} por tiempo. Time cap ${minutes} min.`;
+    const p=pool.filter(m=>m.unit!=='m'),mv=pick(minutes<=20?2:3,p); mvAll=mv;
+    scheme=(minutes<=20?[21,15,9]:minutes<=30?[27,21,15,9]:minutes<=45?[40,30,20,10]:[50,40,30,20,10]).map(x=>round(x*k)).join('-');
+    sub=`Por tiempo. Time cap ${minutes} min.`;
     blocks=[{h:'',lines:mv.map(m=>nameLoad(m)+(m.unit?' ('+m.unit+')':''))}];
   }
-  return mk({kind,title:KINDS[kind],sub,minutes,level:LEVELS[level],blocks,stations,warm:warmup(mvAll.map(m=>m.group))});
+  return mk({kind,title:KINDS[kind],sub,minutes:mins,level:LEVELS[level],blocks,stations,iv,scheme,names:mvAll.map(m=>m.name),warm:warmup(mvAll.map(m=>m.group)),at:Date.now()});
 }
 if(typeof module!=='undefined') module.exports={generate,fromClassic,CLASSICS,MOVES,EQUIP};

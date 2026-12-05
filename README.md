@@ -57,3 +57,12 @@ Para actualizar GitHub: sube de nuevo todos los archivos (reemplazan a los anter
 - Diseño nuevo: paneles de color por formato, números grandes y barra de navegación flotante.
 - Niveles: Escalado, Intermedio y Rx. Cada movimiento con barra, mancuerna, kettlebell, balón o cajón lleva su carga (Escalado 60 %, Intermedio 80 %, Rx 100 %). Selector de cargas Rx para hombre o mujer.
 - Formatos en este orden: AMRAP, EMOM, Por tiempo (rondas o descendente) y Chipper.
+
+## Novedades v4
+- Pantalla de inicio sin scroll: tiempo (15 a 60 min en scroll horizontal o "Aleatorio"), formato, nivel, cargas Rx y material (hoja desplegable).
+- El WOD generado ocupa su propia pantalla: calentamiento arriba, luego el WOD, y barra inferior fija (favorito, Empezar, Hecho).
+- Clásicos en su pestaña, con tu último resultado.
+- Historial: guarda los WODs que empiezas, marcas o das a favorito. El generador evita repetir los movimientos de los últimos WODs.
+- Formatos: AMRAP, EMOM, Por tiempo (For Time), Chipper e Intervalos.
+- Más material (saco de arena, SkiErg, rueda abdominal) y 10 movimientos nuevos.
+- Corregidos fallos de la v3: favorito, hecho y resultado no funcionaban en el historial; la actualización de la app ahora se aplica sola.
